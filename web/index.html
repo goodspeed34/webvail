@@ -55,8 +55,8 @@
         <div class="bar">
           <h2><i data-icon="spectrum"></i>Waterfall</h2>
           <div class="switch">
-            <button id="skim" aria-pressed="true"><i data-icon="scan"></i>Skimming</button>
-            <button id="carrier" aria-pressed="false"><i data-icon="target"></i>Carrier</button>
+            <button id="skim" aria-pressed="false"><i data-icon="scan"></i>Skimming</button>
+            <button id="carrier" aria-pressed="true"><i data-icon="target"></i>Carrier</button>
           </div>
         </div>
         <div id="scope" title="Select a frequency to lock a carrier">
@@ -91,7 +91,13 @@
       </section>
       <section class="panel" id="signals">
         <div class="bar">
-          <h2><i data-icon="text"></i>Decoded signals <small id="count">0</small></h2>
+          <h2 id="carrierTitle" aria-label="Decoded text">
+            <span class="caption"><i data-icon="text"></i>Decoded text</span>
+            <span id="frequency"></span><span id="rate"></span><span id="snr"></span>
+          </h2>
+          <h2 id="skimTitle" hidden>
+            <i data-icon="text"></i>Decoded signals <small id="count">0</small>
+          </h2>
           <button id="copy" title="Copy text" aria-label="Copy text">
             <i data-icon="copy"></i><span>Copy</span>
           </button>
@@ -99,7 +105,7 @@
             <i data-icon="save"></i><span>Save</span>
           </button>
         </div>
-        <div class="row headings">
+        <div class="row headings" hidden>
           <span>Frequency</span><span>Speed</span><span>SNR</span><span>Decoded text</span>
         </div>
         <div id="rows"></div>
@@ -138,6 +144,10 @@
         <strong>Carrier</strong> follows one tone. Tap a trace or a decoded frequency, or enter a
         pitch in Hz. Changing mode or pitch resets the transcript and reprocesses recent audio.
         Changing input starts a new session. Save your text first.
+      </p>
+      <p>
+        Copy takes just the decoded text. In Skimming, use a row’s copy button for one signal or
+        Copy all for all signals. Save includes frequency, speed and SNR.
       </p>
       <p>
         Speed is in words per minute (WPM). SNR is the signal-to-noise ratio in decibels. Text can

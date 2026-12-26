@@ -1,5 +1,5 @@
 let loading = false
-let pitch = 0,
+let pitch = Number($('pitch').value),
   source = 'demo',
   running = false,
   ended = false,
@@ -49,6 +49,13 @@ function controls() {
   $('toggle').disabled = loading
   $('skim').setAttribute('aria-pressed', !pitch)
   $('carrier').setAttribute('aria-pressed', !!pitch)
+  $('carrierTitle').hidden = !pitch
+  $('skimTitle').hidden = !!pitch
+  document.querySelector('.headings').hidden = !!pitch
+  const copyLabel = pitch ? 'Copy' : 'Copy all'
+  $('copy').querySelector('span').textContent = copyLabel
+  $('copy').title = copyLabel + ' decoded text'
+  $('copy').setAttribute('aria-label', $('copy').title)
   $('hint').hidden = !!pitch
   $('tune').hidden = !pitch
   if (pitch) $('pitch').value = pitch
@@ -62,11 +69,44 @@ function clock() {
   $('clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'
   $('elapsed').textContent = formatTime(position)
 }
+function updateMessage(message, text) {
+  if (message.textContent === text) return
+  const selection = window.getSelection()
+  if (!selection.isCollapsed && selection.containsNode(message, true)) return
+  const follow = message.scrollTop + message.clientHeight >= message.scrollHeight - 5
+  message.textContent = text
+  if (follow) message.scrollTop = message.scrollHeight
+}
+
+document.addEventListener('selectionchange', () => {
+  if (window.getSelection().isCollapsed && rows.length) display(rows)
+})
+
+function decodedText() {
+  return rows.map((row) => row.text.trim()).join('\n')
+}
+
 function display(next) {
   rows = next
   $('count').textContent = rows.length
   $('copy').disabled = $('save').disabled = !rows.length
   const list = $('rows')
+  if (pitch) {
+    const current = rows.at(-1)
+    $('frequency').textContent = (current?.hz || pitch) + ' Hz'
+    $('rate').textContent = (current?.speed > 0 ? current.speed : '–') + ' WPM'
+    $('snr').textContent = 'SNR ' + (current?.snr ?? '–') + ' dB'
+    if (rows.length) {
+      let message = $('carrierText')
+      if (!message) {
+        message = document.createElement('div')
+        message.id = 'carrierText'
+        list.replaceChildren(message)
+      }
+      updateMessage(message, decodedText())
+      return
+    }
+  }
   if (!rows.length) {
     list.innerHTML =
       '<div class="empty">' + (ended ? 'No CW text detected' : 'Waiting for CW signals…') + '</div>'
@@ -79,7 +119,10 @@ function display(next) {
       el = document.createElement('div')
       el.className = 'row'
       el.dataset.id = row.id
-      el.innerHTML = '<button></button><span></span><span></span><strong></strong>'
+      el.innerHTML =
+        '<button></button><span></span><span></span><strong></strong><button class="copyRow">' +
+        icon('copy') +
+        '</button>'
     }
     const [freq, speed, snr, message] = el.children
     freq.innerHTML = row.hz + ' <em>Hz</em>'
@@ -100,11 +143,11 @@ function display(next) {
       '</span>' +
       row.snr +
       ' <em>dB</em>'
-    if (message.textContent !== row.text) {
-      const follow = message.scrollTop + message.clientHeight >= message.scrollHeight - 5
-      message.textContent = row.text
-      if (follow) message.scrollTop = message.scrollHeight
-    }
+    const copy = el.lastElementChild
+    copy.title = 'Copy text at ' + row.hz + ' Hz'
+    copy.setAttribute('aria-label', copy.title)
+    copy.onclick = () => copyText(copy, row.text.trim())
+    updateMessage(message, row.text.trim())
     return el
   })
   if (nodes.length !== list.children.length || nodes.some((el, i) => list.children[i] !== el))
@@ -364,15 +407,17 @@ async function microphone(deviceId = '') {
 $('mic').onclick = () => microphone()
 const transcript = () =>
   rows.map((r) => r.hz + ' Hz   ' + r.speed + ' WPM   ' + r.snr + ' dB   ' + r.text).join('\n')
-$('copy').onclick = async () => {
+async function copyText(button, text) {
   try {
-    await navigator.clipboard.writeText(transcript())
-    $('copy').innerHTML = 'Copied'
-    setTimeout(() => ($('copy').innerHTML = icon('copy') + '<span>Copy</span>'), 1600)
+    await navigator.clipboard.writeText(text)
+    button.classList.add('copied')
+    clearTimeout(button.feedback)
+    button.feedback = setTimeout(() => button.classList.remove('copied'), 1400)
   } catch {
-    notice('Clipboard unavailable. Use Save to download the text.')
+    notice('Clipboard unavailable. Select the decoded text to copy it manually.')
   }
 }
+$('copy').onclick = () => copyText($('copy'), decodedText())
 $('save').onclick = () => {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([transcript()], { type: 'text/plain' }))

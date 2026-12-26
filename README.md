@@ -14,12 +14,12 @@ If Zig is missing, run `make toolchain` once to install Zig 0.14.1 under build/ 
 
 ## Tune a signal
 
-- The muted demo starts with twelve seconds of generated audio already processed. Use the speaker to listen. Replay starts from zero.
+- Carrier mode opens at 700 Hz. The muted demo starts with twelve seconds of generated audio already processed. Use the speaker to listen. Replay starts from zero.
 - Select Microphone, allow access, then choose the receiver sound card in Audio input. Stop releases the track. Alternatively, open a browser-supported audio file. Files are decoded into memory in full.
 - Skimming follows CW signals from 200 to 1200 Hz. Brighter waterfall marks indicate stronger tones. Adjust brightness for display only.
 - Tap a trace or a frequency to follow one carrier. Enter a pitch or adjust it in 5 Hz steps. Changing tuning starts a new decoder with up to 15 seconds of recent audio.
-- Copy or save before changing input, tuning or reloading. The display and export include up to 100 channels. Vail can revise text while receiving more audio.
+- Copy takes only the decoded text. In Skimming, copy one frequency or use Copy all for one line per signal. Save includes frequency, speed and SNR. Copy or save before changing input, tuning or reloading. The display and export include up to 100 channels. Vail can revise text while receiving more audio.
 
 ## Browser verification
 
-Check a narrow phone viewport, a tablet and a desktop. Expect three demo rows, a single BI1XJT signal when tuned to 700 Hz, and three again after switching back. Try pause, resume, microphone permission denial, a known CW recording and text export. Check the console for uncaught errors.
+Check a narrow phone viewport, a tablet and a desktop. Expect a single BI1XJT signal on launch, three rows in Skimming and one when switching back. Try pause, resume, microphone permission denial, a known CW recording and text export. Check the console for uncaught errors.

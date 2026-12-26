@@ -41,7 +41,7 @@ footer span,
   align-items: center;
 }
 header .wrap {
-  height: 76px;
+  height: 58px;
   gap: 18px;
 }
 h1,
@@ -132,7 +132,7 @@ footer {
   justify-content: space-between;
 }
 .toolbar {
-  margin: 26px 0 20px;
+  margin: 12px 0;
   gap: 12px;
 }
 .switch {
@@ -191,10 +191,10 @@ dialog {
   border: 1px solid var(--line);
   border-radius: 15px;
   overflow: hidden;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 .bar {
-  padding: 13px 21px;
+  padding: 6px 16px;
   gap: 8px;
 }
 h2 {
@@ -213,7 +213,7 @@ h2 svg {
   font-size: 13px;
 }
 #scope {
-  height: clamp(240px, 32vh, 350px);
+  height: clamp(160px, 24vh, 245px);
   position: relative;
   cursor: crosshair;
   background: #050f23;
@@ -264,8 +264,8 @@ canvas,
 .tuning {
   font-size: 13px;
   color: var(--soft);
-  min-height: 54px;
-  padding-block: 6px;
+  min-height: 46px;
+  padding-block: 3px;
 }
 #hint,
 label,
@@ -305,15 +305,15 @@ small {
 }
 .row {
   display: grid;
-  grid-template-columns: 16% 14% 17% 1fr;
+  grid-template-columns: 105px 95px 118px 1fr 38px;
   align-items: center;
-  padding: 0 22px;
+  padding: 0 16px;
   border-top: 1px solid var(--line);
-  min-height: 56px;
+  min-height: 44px;
 }
 .headings {
   background: #0e1621;
-  min-height: 36px;
+  min-height: 28px;
 }
 #rows {
   max-height: 405px;
@@ -341,7 +341,7 @@ small {
   max-height: 120px;
   overflow: auto;
   white-space: pre-wrap;
-  margin: 10px 0;
+  margin: 5px 0;
 }
 .meter {
   display: inline-flex;
@@ -410,12 +410,12 @@ dialog::backdrop {
     gap: 9px;
   }
   .row {
-    grid-template-columns: 17% 15% 19% 1fr;
+    grid-template-columns: 92px 84px 110px 1fr 38px;
   }
 }
 @media (max-width: 745px) {
   header .wrap {
-    height: 60px;
+    height: 48px;
     gap: 6px;
   }
   h1 {
@@ -432,7 +432,8 @@ dialog::backdrop {
     display: none;
   }
   .toolbar {
-    margin: 15px 0;
+    margin: 8px 0;
+    gap: 6px;
   }
   #sources,
   #transport {
@@ -452,7 +453,7 @@ dialog::backdrop {
     min-width: 96px;
   }
   .bar {
-    padding: 10px 12px;
+    padding: 4px 10px;
     gap: 0;
   }
   .bar .switch button {
@@ -466,15 +467,15 @@ dialog::backdrop {
     gap: 6px;
   }
   .panel {
-    margin-bottom: 14px;
+    margin-bottom: 9px;
   }
   #scope {
-    height: 228px;
+    height: clamp(132px, 19vh, 186px);
   }
   .tuning {
     font-size: 12px;
-    min-height: 50px;
-    padding-block: 4px;
+    min-height: 44px;
+    padding-block: 2px;
   }
   #gain {
     width: 72px;
@@ -490,20 +491,20 @@ dialog::backdrop {
     padding: 0 10px;
   }
   .row {
-    grid-template-columns: 32% 30% 38%;
+    grid-template-columns: 1fr 1fr 1.3fr 34px;
     min-height: 40px;
-    padding: 0 14px;
+    padding: 0 10px;
   }
   .row strong {
     grid-column: 1/-1;
-    margin: 0 0 12px;
+    margin: 0 0 7px;
     font-size: 15px;
   }
   .headings span:last-child {
     display: none;
   }
   .headings {
-    min-height: 32px;
+    min-height: 24px;
   }
   #rows {
     font-size: 14px;
@@ -554,26 +555,6 @@ dialog::backdrop {
     width: 16px;
   }
 }
-@media (min-width: 746px) and (max-height: 820px) {
-  header .wrap {
-    height: 62px;
-  }
-  .toolbar {
-    margin: 15px 0;
-  }
-  .bar {
-    padding-block: 8px;
-  }
-  .tuning {
-    min-height: 46px;
-  }
-  .panel {
-    margin-bottom: 14px;
-  }
-  #scope {
-    height: clamp(190px, 30vh, 245px);
-  }
-}
 @media (min-width: 746px) and (max-width: 955px) {
   #scale span:nth-child(even) {
     display: none;
@@ -612,4 +593,108 @@ dialog::backdrop {
 }
 #recording time {
   font-family: var(--mono);
+}
+
+#carrierTitle,
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#carrierTitle {
+  font: 14px var(--mono);
+  white-space: nowrap;
+}
+#carrierTitle[hidden] {
+  display: none;
+}
+.caption {
+  font: 600 16px system-ui;
+  gap: 8px;
+  margin-right: 8px;
+}
+#frequency {
+  font-weight: bold;
+  color: var(--mint);
+}
+#carrierText {
+  border-top: 1px solid var(--line);
+  font: 19px/1.55 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px 16px;
+  max-height: min(40vh, 390px);
+  overflow: auto;
+  min-height: 84px;
+}
+#signals .bar,
+.row > :not(strong) {
+  user-select: none;
+}
+#carrierText,
+.row strong {
+  user-select: text;
+  cursor: text;
+}
+.row .copyRow {
+  margin: 0;
+  padding: 0;
+  width: 38px;
+  justify-self: end;
+  color: var(--soft);
+}
+button.copied svg {
+  display: none;
+}
+button.copied::before {
+  content: '✓';
+  color: var(--mint);
+  font-size: 18px;
+}
+@media (max-width: 745px) {
+  #carrierTitle {
+    font-size: 13px;
+    gap: 10px;
+  }
+  .caption {
+    display: none;
+  }
+  #carrierText {
+    padding: 10px 12px;
+    font-size: 17px;
+  }
+  .copyRow {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .row button {
+    font-size: 14px;
+    gap: 4px;
+    min-height: 36px;
+  }
+  .meter {
+    gap: 1px;
+    margin-right: 5px;
+  }
+  .meter i {
+    width: 3px;
+  }
+}
+@media (max-width: 390px) {
+  #carrierTitle {
+    font-size: 12px;
+    gap: 8px;
+  }
+  #signals .bar button {
+    padding: 0 8px;
+  }
+}
+@media (max-width: 350px) {
+  #carrierTitle {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .meter {
+    display: none;
+  }
 }
