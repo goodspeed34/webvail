@@ -17,10 +17,10 @@ const colors = Array.from({ length: 256 }, (_, i) => {
   return palette[k].map((c, j) => Math.round(c + (palette[k + 1][j] - c) * (t - k)))
 })
 const waterfall = document.createElement('canvas')
-waterfall.width = 512
-waterfall.height = 200
+waterfall.width = 1025
+waterfall.height = 400
 const water = waterfall.getContext('2d')
-const trace = new Float32Array(128)
+const trace = new Float32Array(waterfall.width)
 const historyLines = []
 for (let i = 0; i <= 10; i++) {
   const tick = document.createElement('span')
@@ -28,25 +28,53 @@ for (let i = 0; i <= 10; i++) {
   tick.textContent = 200 + i * 100 + (i === 10 ? ' Hz' : '')
   $('scale').append(tick)
 }
-function mapPower(value) {
-  return Math.min(
-    1,
-    Math.max(0, (10 * Math.log10(value + 1e-12) + 56 + Number($('gain').value)) / 59),
-  )
-}
-function addLine(line) {
-  const strip = water.createImageData(512, 1)
-  for (let i = 0; i < 128; i++) trace[i] = Math.max(mapPower(line[i]), trace[i] * 0.945)
-  for (let x = 0; x < 512; x++) {
-    const p = Math.max(0, (x - 1.6) / 4),
-      i = Math.floor(p),
-      f = p - i
-    const value = (1 - f) * mapPower(line[i]) + f * mapPower(line[Math.min(127, i + 1)])
-    strip.data.set(colors[Math.round(value * 255)], x * 4)
-    strip.data[x * 4 + 3] = 255
+function paintLines(lines) {
+  const { width, height } = waterfall
+  const n = lines.length
+  if (!n) return
+  const strip = water.createImageData(width, n)
+  const floor = -70 - Number($('gain').value)
+  for (let y = 0; y < n; y++) {
+    const line = lines[y]
+    let offset = (n - 1 - y) * width * 4
+    for (let i = 0; i < width; i++) {
+      const v = Math.max(0, Math.min(1, (line[i] - floor) / 61))
+      trace[i] = Math.max(v, trace[i] * 0.98)
+      const color = colors[Math.round(v * 255)]
+      strip.data[offset++] = color[0]
+      strip.data[offset++] = color[1]
+      strip.data[offset++] = color[2]
+      strip.data[offset++] = 255
+    }
   }
-  water.drawImage(waterfall, 0, 1)
+  if (n < height) water.drawImage(waterfall, 0, n)
   water.putImageData(strip, 0, 0)
+}
+
+// Pace the worker's 12-line batches at the 85-sample hop rate. On preload or
+// returning from a background tab, catch up directly to the visible window.
+const pending = []
+const hopMs = (85 * 1000) / 8000
+let redraw, nextLine
+function appendSpectrum(lines) {
+  pending.push(...lines)
+  if (pending.length > waterfall.height) pending.splice(0, pending.length - waterfall.height)
+  if (!redraw && pending.length) {
+    nextLine = performance.now()
+    redraw = requestAnimationFrame(scrollSpectrum)
+  }
+}
+function scrollSpectrum(now) {
+  const count =
+    pending.length > 24 ? pending.length : Math.max(1, Math.floor((now - nextLine) / hopMs) + 1)
+  const lines = pending.splice(0, count)
+  nextLine = Math.min(now + hopMs, nextLine + lines.length * hopMs)
+  historyLines.push(...lines)
+  if (historyLines.length > waterfall.height)
+    historyLines.splice(0, historyLines.length - waterfall.height)
+  paintLines(lines)
+  draw()
+  redraw = pending.length ? requestAnimationFrame(scrollSpectrum) : 0
 }
 function draw() {
   const w = scope.clientWidth,
@@ -60,6 +88,7 @@ function draw() {
   ctx.setTransform(d, 0, 0, d, 0, 0)
   ctx.fillStyle = '#071323'
   ctx.fillRect(0, 0, w, h)
+  ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(waterfall, 0, split, w, h - split)
   ctx.lineWidth = 1
   ctx.strokeStyle = '#91b6e51f'
@@ -79,7 +108,7 @@ function draw() {
   gradient.addColorStop(1, '#1eaafd10')
   ctx.beginPath()
   ctx.moveTo(0, split)
-  trace.forEach((v, i) => ctx.lineTo(((i + 0.4) * w) / 128, split - v * (split - 32)))
+  trace.forEach((v, i) => ctx.lineTo((i * w) / (trace.length - 1), split - v * (split - 32)))
   ctx.lineTo(w, split)
   ctx.fillStyle = gradient
   ctx.fill()
@@ -99,14 +128,17 @@ function draw() {
   })
 }
 function resetScope() {
-  water.clearRect(0, 0, 512, 200)
+  cancelAnimationFrame(redraw)
+  redraw = 0
+  pending.length = 0
+  water.clearRect(0, 0, waterfall.width, waterfall.height)
   trace.fill(0)
   historyLines.length = 0
   draw()
 }
 $('gain').oninput = () => {
   trace.fill(0)
-  historyLines.forEach(addLine)
+  paintLines(historyLines)
   draw()
 }
 new ResizeObserver(draw).observe(scope)

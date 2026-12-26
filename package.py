@@ -11,7 +11,7 @@ def script(*names):
     return '\n'.join((web / (name + '.js')).read_text() for name in names)
 
 app = script('icons', 'scope', 'demo', 'app')
-app = app.replace('WORKER_CODE', json.dumps(script('decoder', 'worker')))
+app = app.replace('WORKER_CODE', json.dumps(script('spectrum', 'decoder', 'worker')))
 app = app.replace('CAPTURE_CODE', json.dumps(script('capture')))
 app = app.replace('WASM_DATA', json.dumps(base64.b64encode(Path('build/vail.wasm').read_bytes()).decode()))
 page = (web / 'index.html').read_text().replace('/*CSS*/', (web / 'style.css').read_text())

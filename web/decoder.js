@@ -3,6 +3,7 @@ function decoder(module, pitch, publish) {
   v._initialize()
   const input = v.begin(pitch)
   if (!input) throw Error('Decoder allocation failed')
+  const analyze = spectrum()
   const utf8 = new TextDecoder()
   const history = new Map()
   let offset = 0,
@@ -33,9 +34,11 @@ function decoder(module, pitch, publish) {
         pcm[offset++] = Math.max(-32768, Math.min(32767, samples[pos++] * 32768))
       if (offset === 85) {
         offset = 0
-        const power = v.feed()
-        if (++frame % 3 === 0) lines.push(new Float32Array(v.memory.buffer, power, 128).slice())
-        if (frame % 12 === 0) report(false)
+        // Demo preload and retunes can include more audio than the visible history.
+        const line = analyze(pcm, samples.length - pos < 400 * 85)
+        if (line) lines.push(line)
+        v.feed()
+        if (++frame % 12 === 0) report(false)
       }
     }
   }

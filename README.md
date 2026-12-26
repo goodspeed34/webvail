@@ -16,7 +16,7 @@ If Zig is missing, run `make toolchain` once to install Zig 0.14.1 under build/ 
 
 - Carrier mode opens at 700 Hz. The muted demo starts with twelve seconds of generated audio already processed. Use the speaker to listen. Replay starts from zero.
 - Select Microphone, allow access, then choose the receiver sound card in Audio input. Stop releases the track. Alternatively, open a browser-supported audio file. Files are decoded into memory in full.
-- Skimming follows CW signals from 200 to 1200 Hz. Brighter waterfall marks indicate stronger tones. Adjust brightness for display only.
+- Skimming follows CW signals from 200 to 1200 Hz. Brighter waterfall marks indicate stronger tones. The waterfall spans 4.25 seconds, with a new line every 10.625 ms and display points about 0.98 Hz apart. Actual tone separation depends on the 160 ms window and signal duration. Brightness only affects the display.
 - Tap a trace or a frequency to follow one carrier. Enter a pitch or adjust it in 5 Hz steps. Changing tuning starts a new decoder with up to 15 seconds of recent audio.
 - Copy takes only the decoded text. In Skimming, copy one frequency or use Copy all for one line per signal. Save includes frequency, speed and SNR. Copy or save before changing input, tuning or reloading. The display and export include up to 100 channels. Vail can revise text while receiving more audio.
 

@@ -163,12 +163,7 @@ function reset() {
   }
   worker.onmessage = ({ data }) => {
     if (worker !== receiver) return
-    for (const line of data.lines) {
-      historyLines.push(line)
-      if (historyLines.length > 200) historyLines.shift()
-      addLine(line)
-    }
-    draw()
+    appendSpectrum(data.lines)
     display(data.rows)
   }
   worker.postMessage({ module: moduleWasm, pitch })
