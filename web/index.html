@@ -60,22 +60,23 @@
           </div>
         </div>
         <div id="scope" title="Select a frequency to lock a carrier">
-          <canvas aria-label="Audio spectrum and waterfall from 200 to 1200 Hz"></canvas>
+          <canvas aria-label="Audio spectrum and waterfall from 250 to 2500 Hz"></canvas>
           <div id="scale"></div>
           <div id="cursor" hidden><b></b></div>
         </div>
         <div class="bar tuning">
           <div id="hint"><i data-icon="pointer"></i>Tap the waterfall to lock a carrier</div>
           <div id="tune" hidden>
-            <button id="minus" aria-label="Down 5 Hz">−</button
+            <button id="minus" aria-label="Previous carrier">‹</button
             ><input
               type="number"
               id="pitch"
-              value="700"
-              min="200"
-              max="1200"
+              placeholder="Auto"
+              min="250"
+              max="2500"
               aria-label="Carrier frequency"
-            />Hz<button id="plus" aria-label="Up 5 Hz">+</button>
+            />Hz<button id="plus" aria-label="Next carrier">›</button
+            ><button id="auto" title="Follow the strongest decoded signal">Auto</button>
           </div>
           <label
             ><i data-icon="sun"></i><span>Brightness</span
@@ -98,6 +99,13 @@
           <h2 id="skimTitle" hidden>
             <i data-icon="text"></i>Decoded signals <small id="count">0</small>
           </h2>
+          <button
+            id="clear"
+            title="Clear selected transcript"
+            aria-label="Clear selected transcript"
+          >
+            <i data-icon="clear"></i><span>Clear</span>
+          </button>
           <button id="copy" title="Copy text" aria-label="Copy text">
             <i data-icon="copy"></i><span>Copy</span>
           </button>
@@ -137,13 +145,16 @@
         load another.
       </p>
       <p>
-        <strong>Skimming</strong> finds signals across 200–1200 Hz. The newest audio appears at the
+        <strong>Skimming</strong> finds signals across 250–2500 Hz. The newest audio appears at the
         top of the waterfall. Brighter marks mean stronger tones.
       </p>
       <p>
         <strong>Carrier</strong> follows one tone. Tap a trace or a decoded frequency, or enter a
-        pitch in Hz. Changing mode or pitch resets the transcript and reprocesses recent audio.
-        Changing input starts a new session. Save your text first.
+        pitch in Hz. Taps snap to a carrier within 50 Hz or wait for a signal there. Use the arrows
+        to switch stations or Auto to follow the strongest station with text. Both modes keep
+        decoding the whole band. Callsigns recognized by Vail appear in blue. Clear removes only the
+        selected transcript and keeps its frequency. Changing input starts a new session. Save your
+        text first.
       </p>
       <p>
         Copy takes just the decoded text. In Skimming, use a row’s copy button for one signal or

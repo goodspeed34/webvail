@@ -1,7 +1,7 @@
 let engine
 onmessage = ({ data }) => {
   if (data.module)
-    engine = decoder(data.module, data.pitch, (msg) =>
+    engine = decoder(data.module, (msg) =>
       postMessage(
         msg,
         msg.lines.map((line) => line.buffer),

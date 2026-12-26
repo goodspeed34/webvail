@@ -1,29 +1,32 @@
-function decoder(module, pitch, publish) {
+function decoder(module, publish) {
   const v = new WebAssembly.Instance(module).exports
   v._initialize()
-  const input = v.begin(pitch)
+  const input = v.begin()
   if (!input) throw Error('Decoder allocation failed')
   const analyze = spectrum()
-  const utf8 = new TextDecoder()
-  const history = new Map()
   let offset = 0,
     frame = 0,
     lines = []
   function report(end) {
-    for (let i = 0; i < v.count(); i++) {
-      const ptr = v.read_channel(i)
-      if (pitch && !v.locked()) continue
-      const bytes = new Uint8Array(v.memory.buffer, ptr, 16384)
-      const text = utf8.decode(bytes.subarray(0, bytes.indexOf(0)))
-      const id = v.channel_id()
-      const old = history.get(id)
-      const dropped = v.dropped(i)
-      const prefix = old ? old.text.slice(0, dropped) : ''
-      if (!text.trim() && !old) continue
-      history.set(id, { id, text: prefix + text, hz: v.hz(), speed: v.wpm(), snr: v.db() })
+    const rows = []
+    const count = v.count()
+    for (let i = 0; i < count; i++) {
+      const length = v.read_channel(i)
+      if (length < 0) continue
+      const memory = v.memory.buffer
+      const text = String.fromCharCode(...new Uint8Array(memory, v.text_bytes(), length))
+      rows.push({
+        id: v.channel_id(),
+        hz: v.hz(),
+        snr: v.db(),
+        speed: v.wpm(),
+        decoding: !!v.decoding(),
+        text,
+        calls: new Uint8Array(memory, v.callsigns(), length).slice(),
+        frames: new Int32Array(memory, v.positions(), length).slice(),
+      })
     }
-    while (history.size > 100) history.delete(history.keys().next().value)
-    publish({ lines, rows: [...history.values()].sort((a, b) => a.hz - b.hz), end })
+    publish({ lines, rows, end })
     lines = []
   }
   function write(samples) {

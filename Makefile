@@ -1,6 +1,6 @@
 ZIG ?= $(if $(wildcard build/toolchain/ziglang/zig),$(CURDIR)/build/toolchain/ziglang/zig,zig)
 export ZIG_GLOBAL_CACHE_DIR ?= $(CURDIR)/build/zig-cache
-exports = begin feed finish count read_channel channel_id hz db wpm locked dropped
+exports = begin feed finish count read_channel channel_id hz db wpm decoding text_bytes callsigns positions
 .PHONY: all test bump
 all: build/vail.wasm
 	python3 package.py

@@ -427,8 +427,7 @@ dialog::backdrop {
   }
   .tag,
   label span,
-  #signals button span:not(.meter),
-  #scale span:nth-child(even) {
+  #signals button span:not(.meter) {
     display: none;
   }
   .toolbar {
@@ -536,9 +535,7 @@ dialog::backdrop {
   #scale {
     font-size: 10px;
   }
-  #scale span:nth-child(9) {
-    transform: translateX(-70%);
-  }
+
   #cursor b {
     font-size: 11px;
     padding: 7px 4px;
@@ -553,16 +550,6 @@ dialog::backdrop {
   h2 svg {
     display: block;
     width: 16px;
-  }
-}
-@media (min-width: 746px) and (max-width: 955px) {
-  #scale span:nth-child(even) {
-    display: none;
-  }
-}
-@media (max-width: 355px) {
-  #scale span:nth-child(9) {
-    transform: translateX(-95%);
   }
 }
 #devices,
@@ -696,5 +683,51 @@ button.copied::before {
   }
   .meter {
     display: none;
+  }
+}
+
+.callsign {
+  color: #71baff;
+}
+#tune #auto {
+  font-size: 13px;
+  color: var(--mint);
+}
+#tune button {
+  min-width: 38px;
+  padding-inline: 9px;
+}
+#pitch {
+  width: 70px;
+}
+@media (max-width: 450px) {
+  #tune {
+    gap: 4px;
+  }
+  #tune button {
+    min-width: 32px;
+    padding-inline: 6px;
+  }
+  #pitch {
+    width: 60px;
+    padding: 5px 0;
+  }
+  .tuning label {
+    gap: 1px;
+  }
+  #signals .bar button {
+    padding: 0;
+    width: 34px;
+  }
+}
+@media (max-width: 355px) {
+  .tuning label svg {
+    display: none;
+  }
+  #signals .bar {
+    padding-inline: 6px;
+  }
+  #carrierTitle {
+    gap: 5px;
   }
 }

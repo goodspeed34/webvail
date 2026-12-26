@@ -15,6 +15,7 @@ const paths = {
   sun: 'M17 12a5 5 0 11-10 0 5 5 0 0110 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
   pointer: 'M4 3l16 8-7 2-2 7z M14 14l6 6',
   text: 'M3 5h18M3 10h12M3 15h18M3 20h9',
+  clear: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
   copy: 'M8 8h13v13H8z M16 5V3H3v13h2',
   save: 'M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5',
   shield: 'M12 2l8 3v6q0 7-8 11-8-4-8-11V5z M8 12l3 3 5-6',

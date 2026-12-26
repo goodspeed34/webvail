@@ -17,15 +17,15 @@ const colors = Array.from({ length: 256 }, (_, i) => {
   return palette[k].map((c, j) => Math.round(c + (palette[k + 1][j] - c) * (t - k)))
 })
 const waterfall = document.createElement('canvas')
-waterfall.width = 1025
+waterfall.width = 2305
 waterfall.height = 400
 const water = waterfall.getContext('2d')
 const trace = new Float32Array(waterfall.width)
 const historyLines = []
-for (let i = 0; i <= 10; i++) {
+for (let i = 0; i <= 9; i++) {
   const tick = document.createElement('span')
-  tick.style.left = i * 10 + '%'
-  tick.textContent = 200 + i * 100 + (i === 10 ? ' Hz' : '')
+  tick.style.left = (i * 100) / 9 + '%'
+  tick.textContent = minHz + i * 250
   $('scale').append(tick)
 }
 function paintLines(lines) {
@@ -93,8 +93,8 @@ function draw() {
   ctx.lineWidth = 1
   ctx.strokeStyle = '#91b6e51f'
   ctx.beginPath()
-  for (let i = 1; i < 20; i++) {
-    const x = (w * i) / 20
+  for (let i = 1; i < 18; i++) {
+    const x = (w * i) / 18
     ctx.moveTo(x, 28)
     ctx.lineTo(x, h)
   }
@@ -115,7 +115,16 @@ function draw() {
   ctx.lineWidth = 1.5
   ctx.strokeStyle = '#51e6db'
   ctx.stroke()
-  const pct = (pitch - 200) / 10
+  setMarker(markerHz)
+}
+let markerHz = 0,
+  markerWidth = 0
+function setMarker(pitch) {
+  if (markerHz === pitch && markerWidth === scope.clientWidth) return
+  markerHz = pitch
+  markerWidth = scope.clientWidth
+  const w = scope.clientWidth
+  const pct = (100 * (pitch - minHz)) / (maxHz - minHz)
   $('cursor').hidden = !pitch
   $('cursor').style.left = pct + '%'
   const badge = $('cursor').firstElementChild
@@ -123,8 +132,9 @@ function draw() {
   const x = Math.max(36, Math.min(w - 36, (w * pct) / 100))
   badge.style.left = x - (w * pct) / 100 + 'px'
   Array.from($('scale').children).forEach((tick, i) => {
-    const center = i === 0 ? 17 : i === 10 ? w - 28 : (w * i) / 10
-    tick.style.visibility = pitch && Math.abs(center - x) < (i === 10 ? 56 : 45) ? 'hidden' : ''
+    const center = i === 0 ? 17 : i === 9 ? w - 18 : (w * i) / 9
+    const crowded = w < 540 && ((i > 0 && i % 2 === 0) || (i === 1 && w < 360))
+    tick.style.visibility = crowded || (pitch && Math.abs(center - x) < 47) ? 'hidden' : ''
   })
 }
 function resetScope() {

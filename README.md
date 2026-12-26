@@ -14,12 +14,13 @@ If Zig is missing, run `make toolchain` once to install Zig 0.14.1 under build/ 
 
 ## Tune a signal
 
-- Carrier mode opens at 700 Hz. The muted demo starts with twelve seconds of generated audio already processed. Use the speaker to listen. Replay starts from zero.
+- Carrier mode starts in Auto and follows the strongest station with text when decoding begins. The muted demo starts with twelve seconds of generated audio already processed. Use the speaker to listen. Replay starts from zero.
 - Select Microphone, allow access, then choose the receiver sound card in Audio input. Stop releases the track. Alternatively, open a browser-supported audio file. Files are decoded into memory in full.
-- Skimming follows CW signals from 200 to 1200 Hz. Brighter waterfall marks indicate stronger tones. The waterfall spans 4.25 seconds, with a new line every 10.625 ms and display points about 0.98 Hz apart. Actual tone separation depends on the 160 ms window and signal duration. Brightness only affects the display.
-- Tap a trace or a frequency to follow one carrier. Enter a pitch or adjust it in 5 Hz steps. Changing tuning starts a new decoder with up to 15 seconds of recent audio.
-- Copy takes only the decoded text. In Skimming, copy one frequency or use Copy all for one line per signal. Save includes frequency, speed and SNR. Copy or save before changing input, tuning or reloading. The display and export include up to 100 channels. Vail can revise text while receiving more audio.
+- Both views continuously decode CW from 250 to 2500 Hz. Skimming shows multiple transcripts. Recognized callsigns appear in blue. Brighter waterfall marks indicate stronger tones. The waterfall spans 4.25 seconds, with a new line every 10.625 ms and display points about 0.98 Hz apart. Actual tone separation depends on the 160 ms window and signal duration. Brightness only affects the display.
+- Tap the spectrum, waterfall or a signal frequency to follow a station immediately. Taps and typed frequencies snap to the closest active or decoded carrier within 50 Hz. Empty taps wait for a station to appear there. Use the arrows to switch stations or Auto to reacquire the strongest decoded signal. Tuning preserves other decoders and waterfall history.
+- Clear hides the selected station’s text through the latest character. New characters continue on that frequency.
+- Copy takes only the decoded text. In Skimming, copy one frequency or use Copy all for one line per signal. Save includes frequency, speed and SNR. Copy or save before changing input or reloading. The display and export include up to 100 channels. Vail can revise text while receiving more audio.
 
 ## Browser verification
 
-Check a narrow phone viewport, a tablet and a desktop. Expect a single BI1XJT signal on launch, three rows in Skimming and one when switching back. Try pause, resume, microphone permission denial, a known CW recording and text export. Check the console for uncaught errors.
+Check a narrow phone viewport, a tablet and a desktop. Expect a single BI1XJT signal on launch, three rows in Skimming and one when switching back. Pause, tap the 425 Hz trace, check that JA1ABC is blue and confirm that only the marker moves on the plot. Tap an empty frequency to verify the waiting state. Switch back to Skimming and confirm that all three stations remain available. Try resume, microphone permission denial, a known CW recording and text export. Check the console for uncaught errors.

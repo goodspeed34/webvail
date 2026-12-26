@@ -40,14 +40,11 @@ function spectrum() {
         }
       }
     }
-    // 200 Hz is bin 204.8. Interpolate power at the exact display positions.
-    const line = new Float32Array(1025)
-    let previous = re[204] ** 2 + im[204] ** 2
+    // Bins 256 through 2560 cover 250 to 2500 Hz at 8 kHz.
+    const line = new Float32Array(2305)
     for (let i = 0; i < line.length; i++) {
-      const bin = 205 + i
-      const power = re[bin] ** 2 + im[bin] ** 2
-      line[i] = 10 * Math.log10(0.2 * previous + 0.8 * power + 1e-12)
-      previous = power
+      const bin = 256 + i
+      line[i] = 10 * Math.log10(re[bin] ** 2 + im[bin] ** 2 + 1e-12)
     }
     return line
   }

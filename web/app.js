@@ -1,5 +1,6 @@
 let loading = false
-let pitch = Number($('pitch').value),
+const tuning = new Tuning()
+let carrierMode = true,
   source = 'demo',
   running = false,
   ended = false,
@@ -11,7 +12,6 @@ let moduleWasm,
   samples,
   session = 0
 let context, stream, player, started, buffer, capture
-const recent = []
 const blobURL = (code) => URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
 const workerURL = blobURL(WORKER_CODE)
 const captureURL = blobURL(CAPTURE_CODE)
@@ -47,18 +47,18 @@ function controls() {
           : 'Finished'
         : 'Paused'
   $('toggle').disabled = loading
-  $('skim').setAttribute('aria-pressed', !pitch)
-  $('carrier').setAttribute('aria-pressed', !!pitch)
-  $('carrierTitle').hidden = !pitch
-  $('skimTitle').hidden = !!pitch
-  document.querySelector('.headings').hidden = !!pitch
-  const copyLabel = pitch ? 'Copy' : 'Copy all'
+  $('skim').setAttribute('aria-pressed', !carrierMode)
+  $('carrier').setAttribute('aria-pressed', carrierMode)
+  $('carrierTitle').hidden = !carrierMode
+  $('skimTitle').hidden = carrierMode
+  document.querySelector('.headings').hidden = carrierMode
+  const copyLabel = carrierMode ? 'Copy' : 'Copy all'
   $('copy').querySelector('span').textContent = copyLabel
   $('copy').title = copyLabel + ' decoded text'
   $('copy').setAttribute('aria-label', $('copy').title)
-  $('hint').hidden = !!pitch
-  $('tune').hidden = !pitch
-  if (pitch) $('pitch').value = pitch
+  $('hint').hidden = carrierMode
+  $('tune').hidden = !carrierMode
+  $('clear').hidden = !carrierMode
   clock()
 }
 function formatTime(samples) {
@@ -69,31 +69,54 @@ function clock() {
   $('clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'
   $('elapsed').textContent = formatTime(position)
 }
-function updateMessage(message, text) {
-  if (message.textContent === text) return
+function updateMessage(message, row) {
+  const { text, calls, id } = row
+  const changed = message.dataset.channel !== String(id)
+  const types = calls.subarray(0, text.length).join('')
+  if (!changed && message.textContent === text && message.dataset.types === types) return
   const selection = window.getSelection()
-  if (!selection.isCollapsed && selection.containsNode(message, true)) return
-  const follow = message.scrollTop + message.clientHeight >= message.scrollHeight - 5
-  message.textContent = text
+  if (!changed && !selection.isCollapsed && selection.containsNode(message, true)) return
+  const follow = changed || message.scrollTop + message.clientHeight >= message.scrollHeight - 5
+  const content = document.createDocumentFragment()
+  for (let start = 0; start < text.length;) {
+    let end = start + 1
+    while (end < text.length && calls[end] === calls[start]) end++
+    const part = text.slice(start, end)
+    if (calls[start]) {
+      const span = document.createElement('span')
+      span.className = 'callsign'
+      span.textContent = part
+      content.append(span)
+    } else content.append(part)
+    start = end
+  }
+  message.dataset.types = types
+  message.dataset.channel = id
+  message.replaceChildren(content)
   if (follow) message.scrollTop = message.scrollHeight
 }
 
 document.addEventListener('selectionchange', () => {
-  if (window.getSelection().isCollapsed && rows.length) display(rows)
+  if (window.getSelection().isCollapsed && rows.length) display()
 })
 
 function decodedText() {
   return rows.map((row) => row.text.trim()).join('\n')
 }
 
-function display(next) {
-  rows = next
+function display() {
+  rows = tuning.rows(carrierMode)
+  const pitch = carrierMode ? Math.round(tuning.frequency) : 0
+  setMarker(pitch)
+  if (document.activeElement !== $('pitch')) $('pitch').value = pitch || ''
+  $('clear').disabled = !rows.length
+  $('minus').disabled = $('plus').disabled = !tuning.candidates.length
   $('count').textContent = rows.length
   $('copy').disabled = $('save').disabled = !rows.length
   const list = $('rows')
-  if (pitch) {
-    const current = rows.at(-1)
-    $('frequency').textContent = (current?.hz || pitch) + ' Hz'
+  if (carrierMode) {
+    const current = tuning.selected
+    $('frequency').textContent = pitch ? pitch + ' Hz' : 'Auto'
     $('rate').textContent = (current?.speed > 0 ? current.speed : '–') + ' WPM'
     $('snr').textContent = 'SNR ' + (current?.snr ?? '–') + ' dB'
     if (rows.length) {
@@ -103,13 +126,13 @@ function display(next) {
         message.id = 'carrierText'
         list.replaceChildren(message)
       }
-      updateMessage(message, decodedText())
+      updateMessage(message, rows[0])
       return
     }
   }
   if (!rows.length) {
-    list.innerHTML =
-      '<div class="empty">' + (ended ? 'No CW text detected' : 'Waiting for CW signals…') + '</div>'
+    const hint = pitch ? 'Waiting for CW at ' + pitch + ' Hz…' : 'Scanning for CW signals…'
+    list.innerHTML = '<div class="empty">' + (ended ? 'No CW text detected' : hint) + '</div>'
     return
   }
   const old = new Map([...list.children].map((el) => [el.dataset.id, el]))
@@ -147,7 +170,7 @@ function display(next) {
     copy.title = 'Copy text at ' + row.hz + ' Hz'
     copy.setAttribute('aria-label', copy.title)
     copy.onclick = () => copyText(copy, row.text.trim())
-    updateMessage(message, row.text.trim())
+    updateMessage(message, row)
     return el
   })
   if (nodes.length !== list.children.length || nodes.some((el, i) => list.children[i] !== el))
@@ -155,8 +178,9 @@ function display(next) {
 }
 function reset() {
   receiver?.terminate()
+  tuning.reset()
   resetScope()
-  display([])
+  display()
   const worker = (receiver = new Worker(workerURL))
   worker.onerror = () => {
     if (worker === receiver) fail('Decoder failed. Reload the page to try again.')
@@ -164,31 +188,46 @@ function reset() {
   worker.onmessage = ({ data }) => {
     if (worker !== receiver) return
     appendSpectrum(data.lines)
-    display(data.rows)
+    tuning.update(data.rows)
+    display()
   }
-  worker.postMessage({ module: moduleWasm, pitch })
+  worker.postMessage({ module: moduleWasm })
+}
+function showMode(carrier) {
+  carrierMode = carrier
+  controls()
+  display()
 }
 function tune(value) {
-  if (!moduleWasm || loading) return
-  pitch = value === 0 ? 0 : Math.max(200, Math.min(1200, Math.round(value)))
-  controls()
-  reset()
-  if (source === 'mic') recent.forEach((audio) => receiver.postMessage({ audio }))
-  else if (samples)
-    receiver.postMessage({ audio: samples.slice(Math.max(0, position - 120000), position) })
-  if (ended) receiver.postMessage({ finish: true })
+  tuning.tap(value)
+  showMode(true)
 }
-$('skim').onclick = () => {
-  if (pitch) tune(0)
+function step(direction) {
+  const choices = tuning.candidates
+  if (!choices.length) return
+  if (direction < 0) choices.reverse()
+  const next = choices.find((c) => direction * (c.hz - tuning.frequency) > 0) ?? choices[0]
+  tune(next.hz)
 }
-$('carrier').onclick = () => {
-  if (!pitch) tune(+$('pitch').value || 700)
+$('skim').onclick = () => showMode(false)
+$('carrier').onclick = () => showMode(true)
+$('auto').onclick = () => tune(null)
+$('clear').onclick = () => {
+  tuning.clear()
+  display()
 }
-$('pitch').onchange = () => tune(+$('pitch').value || pitch)
-$('minus').onclick = () => tune(pitch - 5)
-$('plus').onclick = () => tune(pitch + 5)
+$('pitch').onchange = () => {
+  const hz = $('pitch').valueAsNumber
+  $('pitch').blur()
+  tune(Number.isFinite(hz) ? hz : null)
+}
+$('minus').onclick = () => step(-1)
+$('plus').onclick = () => step(1)
 scope.onclick = (e) =>
-  tune(200 + (1000 * (e.clientX - scope.getBoundingClientRect().left)) / scope.clientWidth)
+  tune(
+    minHz +
+      ((maxHz - minHz) * (e.clientX - scope.getBoundingClientRect().left)) / scope.clientWidth,
+  )
 
 function silence() {
   player?.stop()
@@ -282,7 +321,6 @@ function select(name) {
   $('devices').hidden = true
   $('recording').hidden = true
   source = name
-  recent.length = 0
   samples = null
   position = 0
   ended = false
@@ -375,7 +413,7 @@ async function microphone(deviceId = '') {
     let node = ctx.createMediaStreamSource(input)
     for (const q of [0.5412, 1.3066]) {
       const filter = ctx.createBiquadFilter()
-      filter.frequency.value = 1800
+      filter.frequency.value = 2850
       filter.Q.value = 20 * Math.log10(q)
       node = node.connect(filter)
     }
@@ -385,8 +423,6 @@ async function microphone(deviceId = '') {
     })
     capture.port.onmessage = ({ data: audio }) => {
       if (token !== session) return
-      recent.push(audio)
-      if (recent.length > 235) recent.shift()
       receiver.postMessage({ audio })
       position += audio.length
     }
