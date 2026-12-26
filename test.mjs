@@ -122,3 +122,30 @@ for (const hz of [690, 710]) {
   assert(peak - line[Math.round((700 - 250) * 1.024)] > 5)
 }
 console.log('Display spectrum separates 690 and 710 Hz.')
+
+const localeData = Object.fromEntries(
+  ['en', 'zh-Hans', 'ja'].map((lang) => [
+    lang,
+    JSON.parse(fs.readFileSync('web/locales/' + lang + '.json', 'utf8')),
+  ]),
+)
+const i18n = vm.createContext({ LOCALE_DATA: localeData })
+vm.runInContext(fs.readFileSync('web/i18n.js', 'utf8'), i18n)
+for (const [languages, expected] of [
+  [['en-GB', 'ja'], 'en'],
+  [['zh-CN'], 'zh-Hans'],
+  [['zh-Hans-SG'], 'zh-Hans'],
+  [['fr-FR', 'ja-JP', 'en'], 'ja'],
+  [['JA'], 'ja'],
+  [['fr', 'de'], 'en'],
+  [[], 'en'],
+])
+  assert.equal(i18n.browserLocale(languages), expected)
+for (const [, key] of html.matchAll(/data-(?:t|label|title|placeholder)="([^"]+)"/g)) {
+  assert(localeData.en[key], key)
+}
+for (const lang of Object.keys(localeData)) {
+  vm.runInContext('locale = ' + JSON.stringify(lang), i18n)
+  assert.equal(i18n.t('waiting', 703), localeData[lang].waiting.replace('{n}', '703'))
+}
+console.log('Locale preferences, fallback, interface keys and frequency messages passed.')

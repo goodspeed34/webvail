@@ -12,6 +12,12 @@ See [architecture](ARCHITECTURE.md) and [development instructions](AGENTS.md).
 
 If Zig is missing, run `make toolchain` once to install Zig 0.14.1 under build/ with pip. Then run `make test` and `make serve`. Open [webvail](http://127.0.0.1:8000). For phones and tablets, serve both files in dist/ together on an HTTPS static host. Keep source.zip beside index.html so the source link works. No backend, tracking or external runtime dependencies are needed.
 
+## Language
+
+webvail follows the first supported language in your browser’s preference list. English, Simplified Chinese and Japanese are available. Chinese language tags use Simplified Chinese. If none match, the interface uses English.
+
+Open **Help (?) → Language** to choose a language for this browser or return to automatic selection. Switching languages keeps reception running. Decoded messages, callsigns and exported text remain unchanged.
+
 ## Tune a signal
 
 - Carrier mode starts in Auto and follows the strongest station with text when decoding begins. The muted demo starts with twelve seconds of generated audio already processed. Use the speaker to listen. Replay starts from zero.

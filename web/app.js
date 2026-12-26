@@ -19,9 +19,11 @@ const dialog = document.querySelector('dialog')
 $('help').onclick = () => dialog.showModal()
 $('close').onclick = () => dialog.close()
 
-function notice(message = '') {
-  $('notice').textContent = message
-  $('notice').hidden = !message
+let currentNotice = []
+function notice(key, detail = '') {
+  currentNotice = [key, detail]
+  $('notice').textContent = key ? [t(key), detail].filter(Boolean).join(' ') : ''
+  $('notice').hidden = !key
 }
 function isLive() {
   return source === 'mic' || source === 'desktop'
@@ -32,33 +34,32 @@ function controls() {
   const live = isLive()
   $('sound').hidden = live
   $('sound').innerHTML = icon(muted ? 'mute' : 'listen')
-  $('sound').title = muted ? 'Unmute audio' : 'Mute audio'
+  $('sound').title = muted ? t('unmute') : t('mute')
   $('sound').setAttribute('aria-label', $('sound').title)
-  $('toggle').innerHTML = running
-    ? live
-      ? icon('stop') + 'Stop'
-      : icon('pause') + 'Pause'
-    : icon('play') + (live ? 'Start' : ended ? 'Replay' : 'Resume')
-  $('status').textContent = loading
-    ? 'Loading'
+  const action = running ? (live ? 'stop' : 'pause') : live ? 'start' : ended ? 'replay' : 'resume'
+  $('toggle').innerHTML = icon(running ? action : 'play')
+  $('toggle').append(t(action))
+  const state = loading
+    ? 'loading'
     : running
       ? live
-        ? 'Listening'
-        : 'Decoding'
+        ? 'listening'
+        : 'decoding'
       : ended
         ? live
-          ? 'Stopped'
-          : 'Finished'
-        : 'Paused'
+          ? 'stopped'
+          : 'finished'
+        : 'paused'
+  $('status').textContent = t(state)
   $('toggle').disabled = loading
   $('skim').setAttribute('aria-pressed', !carrierMode)
   $('carrier').setAttribute('aria-pressed', carrierMode)
   $('carrierTitle').hidden = !carrierMode
   $('skimTitle').hidden = carrierMode
   document.querySelector('.headings').hidden = carrierMode
-  const copyLabel = carrierMode ? 'Copy' : 'Copy all'
+  const copyLabel = carrierMode ? t('copy') : t('copyAll')
   $('copy').querySelector('span').textContent = copyLabel
-  $('copy').title = copyLabel + ' decoded text'
+  $('copy').title = t(carrierMode ? 'copyText' : 'copyAllText')
   $('copy').setAttribute('aria-label', $('copy').title)
   $('hint').hidden = carrierMode
   $('tune').hidden = !carrierMode
@@ -120,7 +121,7 @@ function display() {
   const list = $('rows')
   if (carrierMode) {
     const current = tuning.selected
-    $('frequency').textContent = pitch ? pitch + ' Hz' : 'Auto'
+    $('frequency').textContent = pitch ? pitch + ' Hz' : t('auto')
     $('rate').textContent = (current?.speed > 0 ? current.speed : '–') + ' WPM'
     $('snr').textContent = 'SNR ' + (current?.snr ?? '–') + ' dB'
     if (rows.length) {
@@ -135,8 +136,9 @@ function display() {
     }
   }
   if (!rows.length) {
-    const hint = pitch ? 'Waiting for CW at ' + pitch + ' Hz…' : 'Scanning for CW signals…'
-    list.innerHTML = '<div class="empty">' + (ended ? 'No CW text detected' : hint) + '</div>'
+    const hint = pitch ? t('waiting', pitch) : t('scanning')
+    if (!list.querySelector('.empty')) list.innerHTML = '<div class="empty"></div>'
+    list.firstElementChild.textContent = ended ? t('empty') : hint
     return
   }
   const old = new Map([...list.children].map((el) => [el.dataset.id, el]))
@@ -153,7 +155,7 @@ function display() {
     }
     const [freq, speed, snr, message] = el.children
     freq.innerHTML = row.hz + ' <em>Hz</em>'
-    freq.title = 'Lock this carrier'
+    freq.title = t('lock')
     freq.onclick = () => tune(row.hz)
     speed.innerHTML = (row.speed > 0 ? row.speed : '?') + ' <em>WPM</em>'
     snr.innerHTML =
@@ -171,7 +173,7 @@ function display() {
       row.snr +
       ' <em>dB</em>'
     const copy = el.lastElementChild
-    copy.title = 'Copy text at ' + row.hz + ' Hz'
+    copy.title = t('copyAt', row.hz)
     copy.setAttribute('aria-label', copy.title)
     copy.onclick = () => copyText(copy, row.text.trim())
     updateMessage(message, row)
@@ -187,7 +189,7 @@ function reset() {
   display()
   const worker = (receiver = new Worker(workerURL))
   worker.onerror = () => {
-    if (worker === receiver) fail('Decoder failed. Reload the page to try again.')
+    if (worker === receiver) fail('decoderFailed')
   }
   worker.onmessage = ({ data }) => {
     if (worker !== receiver) return
@@ -245,13 +247,13 @@ function release() {
   context?.close().catch(() => {})
   context = stream = capture = buffer = null
 }
-function fail(message) {
+function fail(message, detail) {
   session++
   loading = false
   release()
   ended = true
   controls()
-  notice(message)
+  notice(message, detail)
 }
 function play() {
   silence()
@@ -269,7 +271,7 @@ $('sound').onclick = () => {
   muted = !muted
   if (!muted) {
     context ??= new AudioContext()
-    context.resume().catch(() => notice('Audio playback unavailable'))
+    context.resume().catch(() => notice('playbackFailed'))
   }
   play()
   controls()
@@ -334,7 +336,7 @@ function select(name) {
   reset()
   loading = true
   $('toggle').disabled = true
-  $('status').textContent = 'Loading'
+  $('status').textContent = t('loading')
   return session
 }
 function startDemo() {
@@ -366,7 +368,7 @@ $('upload').onchange = async (e) => {
     $('recording').lastElementChild.textContent = formatTime(samples.length)
     resume()
   } catch {
-    if (token === session) fail('Could not open the recording. Try a shorter WAV or MP3 file.')
+    if (token === session) fail('fileFailed')
   }
 }
 $('device').onchange = () => microphone($('device').value)
@@ -378,7 +380,11 @@ async function listInputs(token, track) {
     )
     if (token !== session || !inputs.length) return
     $('device').replaceChildren(
-      ...inputs.map((d, i) => new Option(d.label || 'Input ' + (i + 1), d.deviceId)),
+      ...inputs.map((d, i) => {
+        const option = new Option(d.label || t('inputNumber', i + 1), d.deviceId)
+        if (!d.label) option.dataset.input = i + 1
+        return option
+      }),
     )
     const current = track.getSettings().deviceId
     if (inputs.some((d) => d.deviceId === current)) $('device').value = current
@@ -389,8 +395,7 @@ async function listInputs(token, track) {
 }
 async function microphone(deviceId = '') {
   const token = select('mic')
-  if (!navigator.mediaDevices?.getUserMedia)
-    return fail('Microphone requires HTTPS or localhost and a supported browser.')
+  if (!navigator.mediaDevices?.getUserMedia) return fail('micUnsupported')
   try {
     const ctx = (context = new AudioContext())
     await ctx.resume()
@@ -410,8 +415,7 @@ async function microphone(deviceId = '') {
     }
     await connectAudio(input, ctx, token)
   } catch (error) {
-    if (token === session)
-      fail('Microphone unavailable. Check browser permissions and audio input. ' + error.name)
+    if (token === session) fail('micFailed', error.name)
   }
 }
 async function connectAudio(input, ctx, token) {
@@ -453,15 +457,13 @@ async function connectAudio(input, ctx, token) {
 // Keep the current session intact unless the picker returns usable audio.
 async function desktopAudio() {
   if (!navigator.mediaDevices?.getDisplayMedia) {
-    notice(
-      'Desktop Audio requires HTTPS or localhost and a browser with screen sharing. Try a supported desktop browser.',
-    )
+    notice('desktopUnsupported')
     return
   }
   const before = session
   let token, input
   $('desktop').disabled = true
-  notice('Choose a tab or screen and enable audio sharing in the picker.')
+  notice('chooseShare')
   try {
     input = await navigator.mediaDevices.getDisplayMedia({
       video: { frameRate: { ideal: 1 } },
@@ -471,9 +473,7 @@ async function desktopAudio() {
     })
     if (before !== session) return
     if (!input.getAudioTracks().some((track) => track.readyState === 'live')) {
-      notice(
-        'No audio was shared. Try Desktop Audio again and enable “Share tab audio” or “Share system audio”. If unavailable, choose a browser tab that plays the signal.',
-      )
+      notice('noAudio')
       return
     }
     // Keep the video track for the browser's Stop sharing event only.
@@ -483,13 +483,10 @@ async function desktopAudio() {
     await connectAudio(input, context, token)
   } catch (error) {
     if (token !== undefined) {
-      if (token === session) fail('Desktop Audio could not start. ' + error.name)
+      if (token === session) fail('desktopFailed', error.name)
     } else if (before === session) {
-      notice(
-        ['NotAllowedError', 'AbortError'].includes(error.name)
-          ? 'Screen sharing canceled or denied. Your input is unchanged.'
-          : 'Screen sharing unavailable. Check browser and system permissions. ' + error.name,
-      )
+      if (['NotAllowedError', 'AbortError'].includes(error.name)) notice('canceled')
+      else notice('shareFailed', error.name)
     }
   } finally {
     if (input && input !== stream) input.getTracks().forEach((track) => track.stop())
@@ -510,7 +507,7 @@ async function copyText(button, text) {
     clearTimeout(button.feedback)
     button.feedback = setTimeout(() => button.classList.remove('copied'), 1400)
   } catch {
-    notice('Clipboard unavailable. Select the decoded text to copy it manually.')
+    notice('clipboardFailed')
   }
 }
 $('copy').onclick = () => copyText($('copy'), decodedText())
@@ -521,11 +518,16 @@ $('save').onclick = () => {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 5000)
 }
+initLanguage(() => {
+  controls()
+  display()
+  notice(...currentNotice)
+})
 setInterval(advance, 60)
 setInterval(clock, 500)
 try {
   moduleWasm = new WebAssembly.Module(Uint8Array.from(atob(WASM_DATA), (c) => c.charCodeAt(0)))
   startDemo()
 } catch (error) {
-  notice('Unable to start the decoder. ' + error.message)
+  notice('startFailed', error.message)
 }

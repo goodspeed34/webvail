@@ -142,6 +142,9 @@ footer {
   padding: 4px;
   gap: 3px;
 }
+#sources .short {
+  display: none;
+}
 #sources {
   background: #111925;
 }
@@ -426,7 +429,7 @@ dialog::backdrop {
     width: 29px;
   }
   .tag,
-  label span,
+  .tuning label span,
   #signals button span:not(.meter) {
     display: none;
   }
@@ -735,8 +738,8 @@ button.copied::before {
   #sources .long {
     display: none;
   }
-  #file > span {
-    text-transform: capitalize;
+  #sources .short {
+    display: inline;
   }
   #sources button {
     padding-inline: 9px;
@@ -750,5 +753,37 @@ button.copied::before {
 @media (max-width: 420px) {
   #sources button svg {
     display: none;
+  }
+}
+.language {
+  justify-content: space-between;
+  gap: 10px;
+  margin-block: 14px;
+}
+#language {
+  padding: 6px;
+  min-width: 0;
+  max-width: 75%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0b111a;
+  font: inherit;
+}
+dialog p strong {
+  display: block;
+  color: var(--mint);
+  margin-bottom: 3px;
+}
+:lang(ja) .tag,
+:lang(zh) .tag {
+  letter-spacing: 0.5px;
+}
+@media (max-width: 540px) {
+  :lang(ja) .panel h2 svg {
+    display: none;
+  }
+  :lang(ja) .bar .switch button {
+    padding-inline: 5px;
+    font-size: 12px;
   }
 }

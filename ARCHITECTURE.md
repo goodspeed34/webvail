@@ -18,3 +18,9 @@ The implementation follows MorseSkimmer4Android revision 428ed22, especially eng
 - Desktop Audio requests getDisplayMedia from a click and asks for system audio. The picker requires a video track. webvail disables it and sends only an audio track into Web Audio. Cancellation, stale requests and video-only streams keep the current input. Stop, a track ending, switching sources or leaving the page releases the screen share. Embedded deployments may need to allow display-capture in Permissions Policy.
 - web/worker.js receives the module, sample blocks and an optional finish command. It publishes 2,305-point display spectra and channel snapshots. Session IDs prevent stale asynchronous permission and file requests from taking control.
 - web/spectrum.js computes a separate 8,192-point FFT using a 1,280-sample Hann window and zero padding. web/scope.js renders the spectrum and 400 waterfall lines at 85 samples per hop. web/index.html, web/icons.js and web/style.css define controls and responsive layout. Decoded text and filenames enter the DOM through textContent. Audio, device IDs and transcripts stay in memory until release or page close.
+
+## Localization
+
+package.py validates matching keys and numeric placeholders in web/locales/*.json and embeds the catalogs into the static page. web/i18n.js matches navigator.languages in priority order, falls back to navigator.language when needed, and defaults to English. Automatic mode follows languagechange events. Help can set an override in localStorage under webvail.language. If storage is blocked, the choice lasts for the page session.
+
+Use data-t, data-label, data-title and data-placeholder for translated elements and t(key, number) for dynamic strings with an optional {n} placeholder. Only interface strings are translated. Language changes refresh controls and existing channel views without altering the receiver, waterfall, audio inputs or transcript data.
