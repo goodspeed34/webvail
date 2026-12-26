@@ -731,3 +731,24 @@ button.copied::before {
     gap: 5px;
   }
 }
+@media (max-width: 1030px) {
+  #sources .long {
+    display: none;
+  }
+  #file > span {
+    text-transform: capitalize;
+  }
+  #sources button {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 745px) {
+  #sources button {
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 420px) {
+  #sources button svg {
+    display: none;
+  }
+}

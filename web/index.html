@@ -31,8 +31,19 @@
     <main class="wrap">
       <section class="toolbar">
         <div class="switch" id="sources">
-          <button id="mic"><i data-icon="mic"></i>Microphone</button>
-          <button id="file"><i data-icon="file"></i>Audio file</button>
+          <button id="mic" aria-label="Microphone">
+            <i data-icon="mic"></i><span>Mic<span class="long">rophone</span></span>
+          </button>
+          <button
+            id="desktop"
+            aria-label="Desktop Audio"
+            title="Share tab or system audio through the screen picker"
+          >
+            <i data-icon="desktop"></i><span>Desktop<span class="long"> Audio</span></span>
+          </button>
+          <button id="file" aria-label="Audio file">
+            <i data-icon="file"></i><span><span class="long">Audio </span>file</span>
+          </button>
           <button id="demo" aria-pressed="true"><i data-icon="wave"></i>Demo</button>
         </div>
         <input type="file" hidden id="upload" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" />
@@ -139,6 +150,13 @@
         <strong>Microphone</strong> requests your browser’s audio input. Select your radio or
         microphone from Audio input after granting access and use HTTPS or localhost. Stop releases
         the input.
+      </p>
+      <p>
+        <strong>Desktop Audio</strong> opens your browser’s screen picker. Choose the tab playing
+        your radio and enable Share tab audio. For a desktop app, choose a screen and enable Share
+        system audio if offered. Availability depends on your browser and operating system. webvail
+        disables video and processes only audio. Use Stop or your browser’s Stop sharing control to
+        end capture.
       </p>
       <p>
         <strong>Audio file</strong> opens a recording supported by your browser. Choose it again to

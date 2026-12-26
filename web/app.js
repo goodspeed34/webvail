@@ -23,9 +23,13 @@ function notice(message = '') {
   $('notice').textContent = message
   $('notice').hidden = !message
 }
+function isLive() {
+  return source === 'mic' || source === 'desktop'
+}
 function controls() {
-  for (const name of ['demo', 'mic', 'file']) $(name).setAttribute('aria-pressed', source === name)
-  const live = source === 'mic'
+  for (const name of ['demo', 'mic', 'desktop', 'file'])
+    $(name).setAttribute('aria-pressed', source === name)
+  const live = isLive()
   $('sound').hidden = live
   $('sound').innerHTML = icon(muted ? 'mute' : 'listen')
   $('sound').title = muted ? 'Unmute audio' : 'Mute audio'
@@ -278,7 +282,7 @@ function resume() {
   controls()
 }
 function advance() {
-  if (!running || source === 'mic') return
+  if (!running || isLive()) return
   const next = Math.min(
     samples.length,
     Math.floor((performance.now() - started) * 8),
@@ -292,10 +296,10 @@ function stop() {
   loading = false
   running = false
   silence()
-  if (source === 'mic' || position === samples?.length) {
+  if (isLive() || position === samples?.length) {
     ended = true
     receiver.postMessage({ finish: true })
-    if (source === 'mic') {
+    if (isLive()) {
       session++
       release()
     }
@@ -304,6 +308,7 @@ function stop() {
 }
 $('toggle').onclick = () => {
   if (running) return stop()
+  if (source === 'desktop') return desktopAudio()
   if (source === 'mic') return microphone($('devices').hidden ? '' : $('device').value)
   if (source === 'demo' && !samples) return startDemo()
   if (ended) {
@@ -403,38 +408,98 @@ async function microphone(deviceId = '') {
       input.getTracks().forEach((t) => t.stop())
       return
     }
-    stream = input
-    listInputs(token, input.getAudioTracks()[0])
-    input.getAudioTracks()[0].onended = () => {
-      if (token === session) stop()
-    }
-    await ctx.audioWorklet.addModule(captureURL)
-    if (token !== session) return
-    let node = ctx.createMediaStreamSource(input)
-    for (const q of [0.5412, 1.3066]) {
-      const filter = ctx.createBiquadFilter()
-      filter.frequency.value = 2850
-      filter.Q.value = 20 * Math.log10(q)
-      node = node.connect(filter)
-    }
-    capture = new AudioWorkletNode(ctx, 'capture', {
-      channelCount: 1,
-      channelCountMode: 'explicit',
-    })
-    capture.port.onmessage = ({ data: audio }) => {
-      if (token !== session) return
-      receiver.postMessage({ audio })
-      position += audio.length
-    }
-    node.connect(capture).connect(ctx.destination)
-    loading = false
-    running = true
-    controls()
+    await connectAudio(input, ctx, token)
   } catch (error) {
     if (token === session)
       fail('Microphone unavailable. Check browser permissions and audio input. ' + error.name)
   }
 }
+async function connectAudio(input, ctx, token) {
+  stream = input
+  const audio = input.getAudioTracks()[0]
+  if (source === 'mic') listInputs(token, audio)
+  for (const track of input.getTracks()) {
+    track.onended = () => {
+      if (token === session) stop()
+    }
+  }
+  if (input.getTracks().some((track) => track.readyState === 'ended')) return stop()
+  await ctx.resume()
+  if (token !== session) return
+  await ctx.audioWorklet.addModule(captureURL)
+  if (token !== session) return
+  let node = ctx.createMediaStreamSource(new MediaStream([audio]))
+  for (const q of [0.5412, 1.3066]) {
+    const filter = ctx.createBiquadFilter()
+    filter.frequency.value = 2850
+    filter.Q.value = 20 * Math.log10(q)
+    node = node.connect(filter)
+  }
+  capture = new AudioWorkletNode(ctx, 'capture', {
+    channelCount: 1,
+    channelCountMode: 'explicit',
+  })
+  capture.port.onmessage = ({ data: audio }) => {
+    if (token !== session) return
+    receiver.postMessage({ audio })
+    position += audio.length
+  }
+  node.connect(capture).connect(ctx.destination)
+  loading = false
+  running = true
+  controls()
+}
+
+// Keep the current session intact unless the picker returns usable audio.
+async function desktopAudio() {
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    notice(
+      'Desktop Audio requires HTTPS or localhost and a browser with screen sharing. Try a supported desktop browser.',
+    )
+    return
+  }
+  const before = session
+  let token, input
+  $('desktop').disabled = true
+  notice('Choose a tab or screen and enable audio sharing in the picker.')
+  try {
+    input = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: { ideal: 1 } },
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      systemAudio: 'include',
+      selfBrowserSurface: 'exclude',
+    })
+    if (before !== session) return
+    if (!input.getAudioTracks().some((track) => track.readyState === 'live')) {
+      notice(
+        'No audio was shared. Try Desktop Audio again and enable “Share tab audio” or “Share system audio”. If unavailable, choose a browser tab that plays the signal.',
+      )
+      return
+    }
+    // Keep the video track for the browser's Stop sharing event only.
+    for (const track of input.getVideoTracks()) track.enabled = false
+    token = select('desktop')
+    context = new AudioContext()
+    await connectAudio(input, context, token)
+  } catch (error) {
+    if (token !== undefined) {
+      if (token === session) fail('Desktop Audio could not start. ' + error.name)
+    } else if (before === session) {
+      notice(
+        ['NotAllowedError', 'AbortError'].includes(error.name)
+          ? 'Screen sharing canceled or denied. Your input is unchanged.'
+          : 'Screen sharing unavailable. Check browser and system permissions. ' + error.name,
+      )
+    }
+  } finally {
+    if (input && input !== stream) input.getTracks().forEach((track) => track.stop())
+    $('desktop').disabled = false
+  }
+}
+$('desktop').onclick = desktopAudio
+window.addEventListener('pagehide', () => {
+  if (source === 'desktop' && stream) stop()
+})
 $('mic').onclick = () => microphone()
 const transcript = () =>
   rows.map((r) => r.hz + ' Hz   ' + r.speed + ' WPM   ' + r.snr + ' dB   ' + r.text).join('\n')

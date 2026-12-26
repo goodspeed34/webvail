@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id)
 const paths = {
+  desktop: 'M2 4h20v13H2z M12 17v4m-4 0h8 M7 10v1m3-4v7m4-6v5m3-3v1',
   mic: 'M9 5a3 3 0 016 0v7a3 3 0 01-6 0z M5 10v2a7 7 0 0014 0v-2 M12 19v3 M9 22h6',
   file: 'M14 2H5v20h14V7z M14 2v5h5 M8 14v2m3-5v8m3-6v4m3-3v2',
   wave: 'M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4',
