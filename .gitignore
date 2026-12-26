@@ -1,0 +1,7 @@
+.vault-notes.md
+.vault-notes-archive/
+.env
+.env.*
+!.env.example
+build/
+dist/
