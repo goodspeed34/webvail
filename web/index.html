@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090e15" />
+    <meta
+      name="description"
+      content="Decode CW Morse code in your browser. Skim multiple signals or tune a single carrier using your microphone or an audio file."
+    />
+    <title>webvail · CW Decoder</title>
+    <style>
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <h1>
+          <svg viewBox="0 0 38 32" aria-hidden="true">
+            <path d="M2 14v4m6-9v14M14 2v28m6-20v12m6-17v22m6-15v8m5-5v2" /></svg
+          >webvail
+        </h1>
+        <span class="tag">CW DECODER</span>
+        <span id="clock"></span>
+        <button id="help" title="How to use webvail" aria-label="Help">
+          <i data-icon="help"></i>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="toolbar">
+        <div class="switch" id="sources">
+          <button id="mic"><i data-icon="mic"></i>Microphone</button>
+          <button id="file"><i data-icon="file"></i>Audio file</button>
+          <button id="demo" aria-pressed="true"><i data-icon="wave"></i>Demo</button>
+        </div>
+        <input type="file" hidden id="upload" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" />
+        <div id="transport">
+          <span id="status" role="status">Loading</span>
+          <time id="elapsed">00:00</time>
+          <button id="sound" title="Unmute audio" aria-label="Unmute audio">
+            <i data-icon="mute"></i>
+          </button>
+          <button id="toggle" disabled><i data-icon="pause"></i>Pause</button>
+        </div>
+      </section>
+      <label id="devices" hidden
+        >Audio input
+        <select id="device"></select
+      ></label>
+      <div id="recording" hidden><span></span><time></time></div>
+      <div id="notice" role="alert" hidden></div>
+      <section class="panel">
+        <div class="bar">
+          <h2><i data-icon="spectrum"></i>Waterfall</h2>
+          <div class="switch">
+            <button id="skim" aria-pressed="true"><i data-icon="scan"></i>Skimming</button>
+            <button id="carrier" aria-pressed="false"><i data-icon="target"></i>Carrier</button>
+          </div>
+        </div>
+        <div id="scope" title="Select a frequency to lock a carrier">
+          <canvas aria-label="Audio spectrum and waterfall from 200 to 1200 Hz"></canvas>
+          <div id="scale"></div>
+          <div id="cursor" hidden><b></b></div>
+        </div>
+        <div class="bar tuning">
+          <div id="hint"><i data-icon="pointer"></i>Tap the waterfall to lock a carrier</div>
+          <div id="tune" hidden>
+            <button id="minus" aria-label="Down 5 Hz">−</button
+            ><input
+              type="number"
+              id="pitch"
+              value="700"
+              min="200"
+              max="1200"
+              aria-label="Carrier frequency"
+            />Hz<button id="plus" aria-label="Up 5 Hz">+</button>
+          </div>
+          <label
+            ><i data-icon="sun"></i><span>Brightness</span
+            ><input
+              type="range"
+              id="gain"
+              min="-18"
+              max="18"
+              value="0"
+              aria-label="Waterfall brightness"
+          /></label>
+        </div>
+      </section>
+      <section class="panel" id="signals">
+        <div class="bar">
+          <h2><i data-icon="text"></i>Decoded signals <small id="count">0</small></h2>
+          <button id="copy" title="Copy text" aria-label="Copy text">
+            <i data-icon="copy"></i><span>Copy</span>
+          </button>
+          <button id="save" title="Download transcript" aria-label="Download transcript">
+            <i data-icon="save"></i><span>Save</span>
+          </button>
+        </div>
+        <div class="row headings">
+          <span>Frequency</span><span>Speed</span><span>SNR</span><span>Decoded text</span>
+        </div>
+        <div id="rows"></div>
+      </section>
+      <footer>
+        <span><i data-icon="shield"></i>Audio stays on your device</span
+        ><span
+          >Powered by <a href="https://github.com/TheRealKamisama/vail-decoder">vail-decoder</a> ·
+          <a href="source.zip" download>Source</a> · AGPLv3+</span
+        >
+      </footer>
+    </main>
+    <dialog>
+      <div class="bar">
+        <h2>Using webvail</h2>
+        <button id="close" aria-label="Close">×</button>
+      </div>
+      <p>
+        <strong>Demo</strong> decodes three generated Morse signals. Use the speaker to listen.
+        Pause to inspect a signal or save the transcript.
+      </p>
+      <p>
+        <strong>Microphone</strong> requests your browser’s audio input. Select your radio or
+        microphone from Audio input after granting access and use HTTPS or localhost. Stop releases
+        the input.
+      </p>
+      <p>
+        <strong>Audio file</strong> opens a recording supported by your browser. Choose it again to
+        load another.
+      </p>
+      <p>
+        <strong>Skimming</strong> finds signals across 200–1200 Hz. The newest audio appears at the
+        top of the waterfall. Brighter marks mean stronger tones.
+      </p>
+      <p>
+        <strong>Carrier</strong> follows one tone. Tap a trace or a decoded frequency, or enter a
+        pitch in Hz. Changing mode or pitch resets the transcript and reprocesses recent audio.
+        Changing input starts a new session. Save your text first.
+      </p>
+      <p>
+        Speed is in words per minute (WPM). SNR is the signal-to-noise ratio in decibels. Text can
+        change as more audio arrives. The last 100 channels are shown and exported.
+      </p>
+    </dialog>
+    <script>
+      /*APP*/
+    </script>
+  </body>
+</html>

@@ -5,7 +5,9 @@ function decoder(module, pitch, publish) {
   if (!input) throw Error('Decoder allocation failed')
   const utf8 = new TextDecoder()
   const history = new Map()
-  let offset = 0, frame = 0, lines = []
+  let offset = 0,
+    frame = 0,
+    lines = []
   function report(end) {
     for (let i = 0; i < v.count(); i++) {
       const ptr = v.read_channel(i)
@@ -17,9 +19,10 @@ function decoder(module, pitch, publish) {
       const dropped = v.dropped(i)
       const prefix = old ? old.text.slice(0, dropped) : ''
       if (!text.trim() && !old) continue
-      history.set(id, {id, text: prefix + text, hz:v.hz(), speed:v.wpm(), snr:v.db()})
+      history.set(id, { id, text: prefix + text, hz: v.hz(), speed: v.wpm(), snr: v.db() })
     }
-    publish({lines, rows:[...history.values()].slice(-100).sort((a,b)=>a.hz-b.hz), end})
+    while (history.size > 100) history.delete(history.keys().next().value)
+    publish({ lines, rows: [...history.values()].sort((a, b) => a.hz - b.hz), end })
     lines = []
   }
   function write(samples) {
@@ -37,9 +40,9 @@ function decoder(module, pitch, publish) {
     }
   }
   function finish() {
-    write(new Float32Array(510 + (85-offset)%85))
+    write(new Float32Array(510 + ((85 - offset) % 85)))
     v.finish()
     report(true)
   }
-  return {write, finish}
+  return { write, finish }
 }

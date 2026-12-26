@@ -1,4 +1,4 @@
-ZIG ?= zig
+ZIG ?= $(if $(wildcard build/toolchain/ziglang/zig),$(CURDIR)/build/toolchain/ziglang/zig,zig)
 export ZIG_GLOBAL_CACHE_DIR ?= $(CURDIR)/build/zig-cache
 exports = begin feed finish count read_channel channel_id hz db wpm locked dropped
 .PHONY: all test bump
@@ -11,3 +11,8 @@ test: all
 	node test.mjs
 bump:
 	sh bump.sh
+.PHONY: toolchain serve
+toolchain:
+	python3 -m pip install --target build/toolchain ziglang==0.14.1
+serve: all
+	python3 -m http.server --bind 127.0.0.1 --directory dist 8000

@@ -7,3 +7,19 @@ Run `make bump` to refresh [vail-decoder](https://github.com/TheRealKamisama/vai
 webvail is licensed under GNU AGPL version 3 or later. See LICENSE. The unmodified vail-decoder sources in vendor retain their GPL version 3 or later license. See vendor/LICENSE. The combined work follows section 13 of the licenses.
 
 See [architecture](ARCHITECTURE.md) and [development instructions](AGENTS.md).
+
+## Run locally
+
+If Zig is missing, run `make toolchain` once to install Zig 0.14.1 under build/ with pip. Then run `make test` and `make serve`. Open [webvail](http://127.0.0.1:8000). For phones and tablets, serve both files in dist/ together on an HTTPS static host. Keep source.zip beside index.html so the source link works. No backend, tracking or external runtime dependencies are needed.
+
+## Tune a signal
+
+- The muted demo starts with twelve seconds of generated audio already processed. Use the speaker to listen. Replay starts from zero.
+- Select Microphone, allow access, then choose the receiver sound card in Audio input. Stop releases the track. Alternatively, open a browser-supported audio file. Files are decoded into memory in full.
+- Skimming follows CW signals from 200 to 1200 Hz. Brighter waterfall marks indicate stronger tones. Adjust brightness for display only.
+- Tap a trace or a frequency to follow one carrier. Enter a pitch or adjust it in 5 Hz steps. Changing tuning starts a new decoder with up to 15 seconds of recent audio.
+- Copy or save before changing input, tuning or reloading. The display and export include up to 100 channels. Vail can revise text while receiving more audio.
+
+## Browser verification
+
+Check a narrow phone viewport, a tablet and a desktop. Expect three demo rows, a single BI1XJT signal when tuned to 700 Hz, and three again after switching back. Try pause, resume, microphone permission denial, a known CW recording and text export. Check the console for uncaught errors.
